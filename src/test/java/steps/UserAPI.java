@@ -109,5 +109,15 @@ public class UserAPI {
                 .statusCode(statusCode)
                 .body("success", is(successFlag));
     }
+
+    @Step("Удаление пользователя")
+    public static void deleteUser(String token) {
+        given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", token)
+                .when()
+                .delete("/api/auth/user");
+
+    }
 }
 

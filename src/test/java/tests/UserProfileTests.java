@@ -2,6 +2,7 @@ package tests;
 
 import io.restassured.response.Response;
 import model.User;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,11 +18,19 @@ import static steps.UserAPI.*;
 public class UserProfileTests {
 
     private Faker faker;
+    private User testUser;
 
     @BeforeEach
     void setUp() {
         UserAPI.baseURI();
         faker = new Faker();
+    }
+
+    @AfterEach
+    void cleanUp(){
+        if (testUser != null && !testUser.getToken().isEmpty()){
+            UserAPI.deleteUser(testUser.getToken());
+        }
     }
 
     @Test
@@ -47,11 +56,12 @@ public class UserProfileTests {
                     "''; ''; ''; false; 403",
             })
     void changeUserDataWithAuthTest(String email, String password, String name, boolean successFlag, int statusCode) throws FileNotFoundException {
-        User testUser = User.generateRandomUser();
+        testUser = User.generateRandomUser();
         Response createResponse = UserAPI.createUser(testUser);
         UserAPI.verifyResponseStructure(createResponse);
         Response loginResponse = UserAPI.sendLoginRequest(testUser.getEmail(), testUser.getPassword());
         String token = loginResponse.then().extract().path("accessToken");
+        testUser.setToken(token);
         String newEmail = email;
         if (!email.isEmpty()) {
             newEmail = faker.internet().emailAddress();

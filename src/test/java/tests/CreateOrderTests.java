@@ -2,6 +2,7 @@ package tests;
 
 import io.restassured.response.Response;
 import model.User;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,9 +12,18 @@ import steps.UserAPI;
 
 public class CreateOrderTests {
 
+    User testUser;
+
     @BeforeEach
     void setUp() {
         OrderAPI.baseURI();
+    }
+
+    @AfterEach
+    void cleanUp(){
+        if (testUser != null  && !testUser.getToken().isEmpty()){
+            UserAPI.deleteUser(testUser.getToken());
+        }
     }
 
     @ParameterizedTest
@@ -29,11 +39,12 @@ public class CreateOrderTests {
         String token = "";
 
         if (auth) {
-            User testUser = User.generateRandomUser();
+            testUser = User.generateRandomUser();
             Response createResponse = UserAPI.createUser(testUser);
             UserAPI.verifyResponseStructure(createResponse);
             Response loginResponse = UserAPI.sendLoginRequest(testUser.getEmail(), testUser.getPassword());
             token = loginResponse.then().extract().path("accessToken");
+            testUser.setToken(token);
         }
 
         Response response = OrderAPI.createOrder(token, ingredient, false);
@@ -52,11 +63,12 @@ public class CreateOrderTests {
         String token = "";
 
         if (auth) {
-            User testUser = User.generateRandomUser();
+            testUser = User.generateRandomUser();
             Response createResponse = UserAPI.createUser(testUser);
             UserAPI.verifyResponseStructure(createResponse);
             Response loginResponse = UserAPI.sendLoginRequest(testUser.getEmail(), testUser.getPassword());
             token = loginResponse.then().extract().path("accessToken");
+            testUser.setToken(token);
         }
 
         Response response = OrderAPI.createOrder(token, true, true);

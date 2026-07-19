@@ -12,6 +12,7 @@ public class User {
     private String email;
     private String password;
     private String name;
+    private transient String token = "";
 
     public User() {
     }
@@ -47,6 +48,14 @@ public class User {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
     }
 
     public User(String email, String password, String name) {

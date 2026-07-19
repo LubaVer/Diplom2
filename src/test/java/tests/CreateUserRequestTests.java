@@ -2,6 +2,7 @@ package tests;
 
 import io.restassured.response.Response;
 import model.User;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,15 +20,26 @@ public class CreateUserRequestTests {
         UserAPI.baseURI();
     }
 
+    @AfterEach
+    void cleanUp(){
+        if (testUser != null && !testUser.getToken().isEmpty()){
+            UserAPI.deleteUser(testUser.getToken());
+        }
+    }
+
     @Test
     @DisplayName("Успешное создание уникального пользователя")
     void createUniqUserTest() {
         testUser = User.generateRandomUser();
         Response response = UserAPI.createUser(testUser);
         UserAPI.verifyResponseStructure(response);
+        Response loginResponse = UserAPI.sendLoginRequest(testUser.getEmail(), testUser.getPassword());
+        String token = loginResponse.then().extract().path("accessToken");
+        testUser.setToken(token);
         response.then()
                 .body("user.email", is(testUser.getEmail()))
                 .body("user.name", is(testUser.getName()));
+
     }
 
     @Test
@@ -41,8 +53,11 @@ public class CreateUserRequestTests {
                 .body("success", is(true))
                 .body("user.email", is(testUser.getEmail()))
                 .body("user.name", is(testUser.getName()));
-
+        Response loginResponse = UserAPI.sendLoginRequest(testUser.getEmail(), testUser.getPassword());
+        String token = loginResponse.then().extract().path("accessToken");
+        testUser.setToken(token);
         response = UserAPI.createUser(testUser);
+
         response.then()
                 .statusCode(403)
                 .body("success", is(false))
@@ -61,6 +76,7 @@ public class CreateUserRequestTests {
     void createUserWithoutDataTest(String email, String password, String name) {
         testUser = new User(email, password, name);
         Response response = UserAPI.createUser(testUser);
+
         UserAPI.checkErrorMessage(response, "message", "Email, password and name are required fields");
         UserAPI.checkStatusCode(response, 403);
     }
